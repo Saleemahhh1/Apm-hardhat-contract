@@ -60,6 +60,8 @@ contract MarketFactory is Ownable, ReentrancyGuard {
         address indexed newTreasury
     );
 
+    event MarketTradingPauseUpdated(address indexed marketAddress, bool paused, address indexed operator);
+
     event DefaultFeeUpdated(
         uint256 previousFeeBps,
         uint256 newFeeBps
@@ -162,6 +164,19 @@ contract MarketFactory is Ownable, ReentrancyGuard {
         market.setResult(_winningChoice);
 
         emit MarketResolved(_market, _winningChoice, msg.sender);
+    }
+
+    // =============================================================
+    //                    MARKET TRADING SAFETY
+    // =============================================================
+
+    /// @notice Pause or resume a market. Only its creator or the factory owner may operate it.
+    function setMarketTradingPaused(address _market, bool _paused) external {
+        require(isMarket[_market], "Unknown market");
+        PredictionMarket market = PredictionMarket(_market);
+        require(msg.sender == market.owner() || msg.sender == owner(), "Not authorized");
+        market.setTradingPaused(_paused);
+        emit MarketTradingPauseUpdated(_market, _paused, msg.sender);
     }
 
     // =============================================================
