@@ -42,6 +42,7 @@ contract PredictionMarket is Ownable, ReentrancyGuard {
 
     bool public resolved;
     bool public refundMode;
+    bool public tradingPaused;
 
     uint8 public winningChoice;
 
@@ -79,6 +80,8 @@ contract PredictionMarket is Ownable, ReentrancyGuard {
     // =============================================================
     //                            EVENTS
     // =============================================================
+
+    event TradingPauseUpdated(bool paused, address indexed factoryCaller);
 
     event BetPlaced(
         address indexed user,
@@ -120,6 +123,11 @@ contract PredictionMarket is Ownable, ReentrancyGuard {
             msg.sender == factory,
             "Only factory"
         );
+        _;
+    }
+
+    modifier tradingOpen() {
+        require(!tradingPaused, "Trading paused");
         _;
     }
 
@@ -209,6 +217,7 @@ contract PredictionMarket is Ownable, ReentrancyGuard {
     )
         external
         beforeDeadline
+        tradingOpen
         nonReentrant
     {
         require(
@@ -259,6 +268,17 @@ contract PredictionMarket is Ownable, ReentrancyGuard {
             choice,
             amount
         );
+    }
+
+    // =============================================================
+    //                    TRADING SAFETY CONTROL
+    // =============================================================
+
+    /// @notice Factory-only trading pause control. Factory enforces owner/admin authorization.
+    function setTradingPaused(bool _paused) external onlyFactory {
+        require(tradingPaused != _paused, "Trading status unchanged");
+        tradingPaused = _paused;
+        emit TradingPauseUpdated(_paused, msg.sender);
     }
 
     // =============================================================
