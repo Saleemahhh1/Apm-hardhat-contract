@@ -77,7 +77,6 @@ jobs:
             manifest.sourceFiles[path] = sha256(read(path));
           }
           fs.writeFileSync("reviewed-build/provenance.json", JSON.stringify(manifest, null, 2));
-          fs.writeFileSync("reviewed-build/provenance.json", JSON.stringify(manifest, null, 2) + "\\n");
           NODE
 
       - name: Package Hardhat artifacts and build-info
