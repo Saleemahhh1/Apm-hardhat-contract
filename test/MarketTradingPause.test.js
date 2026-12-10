@@ -45,11 +45,20 @@ describe("Market trading pause safety", function () {
     expect(await market.stakes(creator.address, 1)).to.equal(stake);
   });
 
-  it("allows the market creator to pause and resume trading", async function () {
+  it("allows the market creator to pause but not resume trading", async function () {
     const { creator, factory, market } = await deployFixture();
     await factory.connect(creator).setMarketTradingPaused(await market.getAddress(), true);
     expect(await market.tradingPaused()).to.equal(true);
-    await factory.connect(creator).setMarketTradingPaused(await market.getAddress(), false);
+    await expect(
+      factory.connect(creator).setMarketTradingPaused(await market.getAddress(), false)
+    ).to.be.revertedWith("Only factory owner can resume");
+    expect(await market.tradingPaused()).to.equal(true);
+  });
+
+  it("allows only the factory owner to resume a creator-paused market", async function () {
+    const { admin, creator, factory, market } = await deployFixture();
+    await factory.connect(creator).setMarketTradingPaused(await market.getAddress(), true);
+    await factory.connect(admin).setMarketTradingPaused(await market.getAddress(), false);
     expect(await market.tradingPaused()).to.equal(false);
   });
 
