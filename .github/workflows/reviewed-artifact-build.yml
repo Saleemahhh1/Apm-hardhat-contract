@@ -68,6 +68,7 @@ jobs:
           };
           const trackedSources = execFileSync("git", ["ls-files", "-z", "contract"], { encoding: "utf8" }).split(String.fromCharCode(0)).filter(Boolean);
           for (const path of trackedSources) manifest.sourceFiles[path] = sha256(read(path));
+          fs.mkdirSync("reviewed-build", { recursive: true });
           fs.writeFileSync("reviewed-build/provenance.json", JSON.stringify(manifest, null, 2));
           NODE
 
