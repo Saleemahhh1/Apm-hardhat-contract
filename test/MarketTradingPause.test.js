@@ -86,12 +86,12 @@ describe("Market trading pause safety", function () {
   });
 
   it("blocks placeBet while paused and restores it after authorized resume", async function () {
-    const { creator, factory, token, market, stake } = await deployFixture();
+    const { admin, creator, factory, token, market, stake } = await deployFixture();
     await factory.connect(creator).setMarketTradingPaused(await market.getAddress(), true);
     await token.connect(creator).approve(await market.getAddress(), stake);
     await expect(market.connect(creator).placeBet(1, stake)).to.be.revertedWith("Trading paused");
 
-    await factory.connect(creator).setMarketTradingPaused(await market.getAddress(), false);
+    await factory.connect(admin).setMarketTradingPaused(await market.getAddress(), false);
     await market.connect(creator).placeBet(1, stake);
     expect(await market.stakes(creator.address, 1)).to.equal(stake);
   });
