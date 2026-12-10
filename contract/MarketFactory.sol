@@ -31,6 +31,9 @@ contract MarketFactory is Ownable, ReentrancyGuard {
     mapping(address => address[]) public userMarkets;
     mapping(address => bool) public isMarket;
 
+    // A keeper is authorized per market and can only request a trading pause.
+    mapping(address => mapping(address => bool)) public isMarketKeeper;
+
     // =============================================================
     //                             EVENTS
     // =============================================================
@@ -61,6 +64,13 @@ contract MarketFactory is Ownable, ReentrancyGuard {
     );
 
     event MarketTradingPauseUpdated(address indexed marketAddress, bool paused, address indexed operator);
+
+    event MarketKeeperAuthorizationUpdated(
+        address indexed marketAddress,
+        address indexed keeper,
+        bool authorized,
+        address indexed operator
+    );
 
     event DefaultFeeUpdated(
         uint256 previousFeeBps,
@@ -170,14 +180,30 @@ contract MarketFactory is Ownable, ReentrancyGuard {
     //                    MARKET TRADING SAFETY
     // =============================================================
 
-    /// @notice The market creator or factory owner may pause; only the factory owner may resume.
-    /// @dev This prevents a market creator from reopening trading without APM authorization.
+    /// @notice Factory owner grants or revokes a keeper for one known market.
+    /// @dev A keeper receives pause-only authority for this exact market.
+    function setMarketKeeper(address _market, address _keeper, bool _authorized) external onlyOwner {
+        require(isMarket[_market], "Unknown market");
+        require(_keeper != address(0), "Keeper zero");
+        require(isMarketKeeper[_market][_keeper] != _authorized, "Keeper status unchanged");
+
+        isMarketKeeper[_market][_keeper] = _authorized;
+        emit MarketKeeperAuthorizationUpdated(_market, _keeper, _authorized, msg.sender);
+    }
+
+    /// @notice Creator, factory owner, or a market-scoped keeper may pause; only factory owner may resume.
+    /// @dev Keeper authorization is deliberately excluded from the resume branch.
     function setMarketTradingPaused(address _market, bool _paused) external {
         require(isMarket[_market], "Unknown market");
         PredictionMarket market = PredictionMarket(_market);
 
         if (_paused) {
-            require(msg.sender == market.owner() || msg.sender == owner(), "Not authorized");
+            require(
+                msg.sender == market.owner() ||
+                msg.sender == owner() ||
+                isMarketKeeper[_market][msg.sender],
+                "Not authorized"
+            );
         } else {
             require(msg.sender == owner(), "Only factory owner can resume");
         }
