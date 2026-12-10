@@ -75,7 +75,7 @@ jobs:
       - name: Package Hardhat artifacts and build-info
         run: |
           mkdir -p reviewed-build
-          cp -R artifacts/contracts reviewed-build/contracts
+          cp -R artifacts/contract reviewed-build/contracts
           cp -R artifacts/build-info reviewed-build/build-info
           cp package-lock.json reviewed-build/package-lock.json
           cp hardhat.config.js reviewed-build/hardhat.config.js
