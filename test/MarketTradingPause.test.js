@@ -99,7 +99,7 @@ describe("Market trading pause safety", function () {
   it("keeps the deadline restriction active after trading is resumed", async function () {
     const { admin, creator, factory, token, market, deadline, stake } = await deployFixture();
     await factory.connect(creator).setMarketTradingPaused(await market.getAddress(), true);
-    await factory.connect(creator).setMarketTradingPaused(await market.getAddress(), false);
+    await factory.connect(admin).setMarketTradingPaused(await market.getAddress(), false);
     await network.provider.send("evm_setNextBlockTimestamp", [deadline]);
     await network.provider.send("evm_mine");
     await token.connect(creator).approve(await market.getAddress(), stake);
