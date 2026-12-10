@@ -50,24 +50,33 @@ jobs:
           const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
           const read = (path) => fs.readFileSync(path);
           const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-          const config = require("./hardhat.config.js");
-          const packageJson = JSON.parse(read("package.json"));
           const lock = JSON.parse(read("package-lock.json"));
+          const buildInfoFiles = fs.readdirSync("artifacts/build-info").filter(name => name.endsWith(".json"));
+          if (buildInfoFiles.length === 0) throw new Error("No Hardhat build-info files found.");
+          const buildInfos = buildInfoFiles.map(name => JSON.parse(read("artifacts/build-info/" + name)));
+          const firstBuild = buildInfos[0];
+          for (const info of buildInfos) {
+            if (info.solcVersion !== firstBuild.solcVersion ||
+                JSON.stringify(info.input.settings || {}) !== JSON.stringify(firstBuild.input.settings || {})) {
+              throw new Error("Mixed compiler versions/settings in one reviewed build.");
+            }
+          }
           const manifest = {
             sourceCommit: commit,
-            compilerVersion: config.solidity.version,
-            compilerSettings: config.solidity.settings,
-            hardhatVersion: require("hardhat/package.json").version,
+            compilerVersion: firstBuild.solcVersion,
+            compilerSettings: firstBuild.input.settings,
+            hardhatVersion: lock.packages["node_modules/hardhat"].version,
             packageLockSha256: sha256(read("package-lock.json")),
             packageJsonSha256: sha256(read("package.json")),
             hardhatConfigSha256: sha256(read("hardhat.config.js")),
+            buildInfoFiles: buildInfoFiles.sort(),
             sourceFiles: {}
           };
-          for (const path of execFileSync("git", ["ls-files", "contract"], { encoding: "utf8" }).trim().split("\n").filter(Boolean)) {
+          for (const path of execFileSync("git", ["ls-files", "contract"], { encoding: "utf8" }).trim().split("\\n").filter(Boolean)) {
             manifest.sourceFiles[path] = sha256(read(path));
           }
           fs.mkdirSync("reviewed-build", { recursive: true });
-          fs.writeFileSync("reviewed-build/provenance.json", JSON.stringify(manifest, null, 2) + "\n");
+          fs.writeFileSync("reviewed-build/provenance.json", JSON.stringify(manifest, null, 2) + "\\n");
           NODE
 
       - name: Package Hardhat artifacts and build-info
