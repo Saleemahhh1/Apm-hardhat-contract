@@ -170,11 +170,18 @@ contract MarketFactory is Ownable, ReentrancyGuard {
     //                    MARKET TRADING SAFETY
     // =============================================================
 
-    /// @notice Pause or resume a market. Only its creator or the factory owner may operate it.
+    /// @notice The market creator or factory owner may pause; only the factory owner may resume.
+    /// @dev This prevents a market creator from reopening trading without APM authorization.
     function setMarketTradingPaused(address _market, bool _paused) external {
         require(isMarket[_market], "Unknown market");
         PredictionMarket market = PredictionMarket(_market);
-        require(msg.sender == market.owner() || msg.sender == owner(), "Not authorized");
+
+        if (_paused) {
+            require(msg.sender == market.owner() || msg.sender == owner(), "Not authorized");
+        } else {
+            require(msg.sender == owner(), "Only factory owner can resume");
+        }
+
         market.setTradingPaused(_paused);
         emit MarketTradingPauseUpdated(_market, _paused, msg.sender);
     }
