@@ -1,0 +1,89 @@
+name: Reviewed Hardhat Artifact Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/phase4-keeper-safety
+    paths:
+      - "contract/**"
+      - "hardhat.config.js"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/reviewed-artifact-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-reviewed-artifacts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout exact source commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies and capture lockfile
+        run: |
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --no-audit --no-fund
+
+      - name: Compile exact Solidity source
+        run: npx hardhat compile
+
+      - name: Run complete Solidity regression suite
+        run: npm test
+
+      - name: Generate artifact provenance manifest
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("fs");
+          const crypto = require("crypto");
+          const { execFileSync } = require("child_process");
+          const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
+          const read = (path) => fs.readFileSync(path);
+          const commit = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+          const config = require("./hardhat.config.js");
+          const packageJson = JSON.parse(read("package.json"));
+          const lock = JSON.parse(read("package-lock.json"));
+          const manifest = {
+            sourceCommit: commit,
+            compilerVersion: config.solidity.version,
+            compilerSettings: config.solidity.settings,
+            hardhatVersion: require("hardhat/package.json").version,
+            packageLockSha256: sha256(read("package-lock.json")),
+            packageJsonSha256: sha256(read("package.json")),
+            hardhatConfigSha256: sha256(read("hardhat.config.js")),
+            sourceFiles: {}
+          };
+          for (const path of execFileSync("git", ["ls-files", "contract"], { encoding: "utf8" }).trim().split("\n").filter(Boolean)) {
+            manifest.sourceFiles[path] = sha256(read(path));
+          }
+          fs.mkdirSync("reviewed-build", { recursive: true });
+          fs.writeFileSync("reviewed-build/provenance.json", JSON.stringify(manifest, null, 2) + "\n");
+          NODE
+
+      - name: Package Hardhat artifacts and build-info
+        run: |
+          mkdir -p reviewed-build
+          cp -R artifacts/contracts reviewed-build/contracts
+          cp -R artifacts/build-info reviewed-build/build-info
+          cp package-lock.json reviewed-build/package-lock.json
+          cp hardhat.config.js reviewed-build/hardhat.config.js
+          cp package.json reviewed-build/package.json
+          cp -R contract reviewed-build/contract-source
+
+      - name: Upload review-only build bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: apm-hardhat-reviewed-build-${{ github.sha }}
+          path: reviewed-build/
+          if-no-files-found: error
+          retention-days: 14
