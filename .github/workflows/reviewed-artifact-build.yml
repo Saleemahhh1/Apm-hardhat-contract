@@ -72,10 +72,11 @@ jobs:
             buildInfoFiles: buildInfoFiles.sort(),
             sourceFiles: {}
           };
-          for (const path of execFileSync("git", ["ls-files", "contract"], { encoding: "utf8" }).trim().split("\\n").filter(Boolean)) {
+          const trackedSources = execFileSync("git", ["ls-files", "-z", "contract"], { encoding: "utf8" }).split(String.fromCharCode(0)).filter(Boolean);
+          for (const path of trackedSources) manifest.sourceFiles[path] = sha256(read(path));
             manifest.sourceFiles[path] = sha256(read(path));
           }
-          fs.mkdirSync("reviewed-build", { recursive: true });
+          fs.writeFileSync("reviewed-build/provenance.json", JSON.stringify(manifest, null, 2));
           fs.writeFileSync("reviewed-build/provenance.json", JSON.stringify(manifest, null, 2) + "\\n");
           NODE
 
