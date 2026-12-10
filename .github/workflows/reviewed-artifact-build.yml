@@ -5,12 +5,6 @@ on:
   push:
     branches:
       - feature/phase4-keeper-safety
-    paths:
-      - "contract/**"
-      - "hardhat.config.js"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/reviewed-artifact-build.yml"
 
 permissions:
   contents: read
