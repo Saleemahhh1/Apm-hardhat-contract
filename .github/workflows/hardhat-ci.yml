@@ -6,6 +6,7 @@ on:
       - main
       - feature/phase4-market-trading-guard
       - feature/phase4-keeper-safety
+      - feature/phase5-market-positions-claims
   pull_request:
     branches:
       - main
