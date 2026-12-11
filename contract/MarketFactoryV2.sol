@@ -23,6 +23,15 @@ interface IPredictionMarketV2Pause {
     function setResult(uint8 result) external;
 }
 
+interface IPredictionMarketV2Identity {
+    function token() external view returns (address);
+    function factory() external view returns (address);
+    function treasury() external view returns (address);
+    function owner() external view returns (address);
+    function deadline() external view returns (uint256);
+    function question() external view returns (string memory);
+}
+
 contract MarketFactoryV2 is Ownable, ReentrancyGuard {
     IERC20 public immutable token;
     address public treasury;
@@ -68,7 +77,24 @@ contract MarketFactoryV2 is Ownable, ReentrancyGuard {
         marketAddress = IMarketDeployerV2(marketDeployer).deployMarket(
             address(token), question, deadline, treasury, msg.sender
         );
-        require(marketAddress != address(0) && !isMarket[marketAddress], "Invalid deployed market");
+        require(
+            marketAddress != address(0) &&
+            marketAddress.code.length > 0 &&
+            !isMarket[marketAddress],
+            "Invalid deployed market"
+        );
+
+        IPredictionMarketV2Identity deployedMarket = IPredictionMarketV2Identity(marketAddress);
+        require(
+            deployedMarket.factory() == address(this) &&
+            deployedMarket.token() == address(token) &&
+            deployedMarket.treasury() == treasury &&
+            deployedMarket.owner() == msg.sender &&
+            deployedMarket.deadline() == deadline &&
+            keccak256(bytes(deployedMarket.question())) == keccak256(bytes(question)),
+            "Deployed market mismatch"
+        );
+
         isMarket[marketAddress] = true;
         allMarkets.push(marketAddress);
         userMarkets[msg.sender].push(marketAddress);
