@@ -230,7 +230,7 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
     await factory.connect(admin).setMarketKeeper(marketAddress, alice.address, true);
     await factory.connect(alice).setMarketTradingPaused(marketAddress, true);
     expect(await market.tradingPaused()).to.equal(true);
-    await expect(factory.connect(alice).resolveMarket(marketAddress, 1)).to.be.revertedWith("Not authorized");
+    await expect(factory.connect(alice).resolveMarket(marketAddress, 1)).to.be.revertedWith("Only factory owner can resolve");
     await expect(factory.connect(alice).setMarketTradingPaused(marketAddress, false))
       .to.be.revertedWith("Only factory owner can resume");
     await factory.connect(admin).setMarketTradingPaused(marketAddress, false);
