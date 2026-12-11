@@ -85,6 +85,44 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
     expect(await factory.getMarketCount()).to.equal(0);
   });
 
+  it("rejects a deployed contract whose market identity does not match the creation request", async function () {
+    const [admin, creator, outsider, treasury] = await ethers.getSigners();
+    const Token = await ethers.getContractFactory("APMToken");
+    const token = await Token.deploy(admin.address);
+    await token.waitForDeployment();
+
+    const Factory = await ethers.getContractFactory("MarketFactoryV2");
+    const factory = await Factory.deploy(await token.getAddress(), treasury.address);
+    await factory.waitForDeployment();
+
+    const latest = await ethers.provider.getBlock("latest");
+    const deadline = latest.timestamp + 3600;
+    const Market = await ethers.getContractFactory("PredictionMarketV2");
+    const mismatchedMarket = await Market.deploy(
+      await token.getAddress(),
+      "Different market identity",
+      deadline,
+      await factory.getAddress(),
+      treasury.address,
+      outsider.address
+    );
+    await mismatchedMarket.waitForDeployment();
+
+    const MockDeployer = await ethers.getContractFactory("MockMarketDeployerV2");
+    const mockDeployer = await MockDeployer.deploy(
+      await factory.getAddress(),
+      await mismatchedMarket.getAddress()
+    );
+    await mockDeployer.waitForDeployment();
+    await factory.setMarketDeployer(await mockDeployer.getAddress());
+
+    await expect(
+      factory.connect(creator).createMarket("Will the APM agricultural benchmark rise?", deadline)
+    ).to.be.revertedWith("Deployed market mismatch");
+    expect(await factory.getMarketCount()).to.equal(0);
+    expect(await factory.isMarket(await mismatchedMarket.getAddress())).to.equal(false);
+  });
+
   it("enforces a 100 APM minimum for every YES and NO position on-chain", async function () {
     const { alice, token, market } = await deployFixture();
     await token.connect(alice).approve(await market.getAddress(), ethers.parseEther("99"));
