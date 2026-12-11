@@ -4,6 +4,8 @@
 
 const { ethers } = require("hardhat");
 
+const EXPECTED_CHAIN_ID = 97n; // BNB Smart Chain Testnet. Mainnet deployment requires a separate reviewed script.
+
 function requireAddress(value, name) {
   if (!value || !ethers.isAddress(value) || value === ethers.ZeroAddress) {
     throw new Error(`${name} must be a valid non-zero address.`);
@@ -17,7 +19,13 @@ async function main() {
   const treasuryAddress = requireAddress(process.env.APM_TREASURY_ADDRESS, "APM_TREASURY_ADDRESS");
 
   const network = await ethers.provider.getNetwork();
-  console.log("Network chain ID:", network.chainId.toString());
+  if (network.chainId !== EXPECTED_CHAIN_ID) {
+    throw new Error(
+      `Wrong network: expected BNB Smart Chain Testnet (chain ID ${EXPECTED_CHAIN_ID}), received chain ID ${network.chainId}.`
+    );
+  }
+
+  console.log("Verified network: BNB Smart Chain Testnet (chain ID 97)");
   console.log("Deployer account:", deployerAccount.address);
 
   const token = await ethers.getContractAt("APMToken", tokenAddress);
