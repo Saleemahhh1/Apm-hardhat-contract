@@ -39,10 +39,11 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
     return receipt;
   }
 
-  async function resolveAtDeadline(factory, market, creator, deadline, outcome = 1) {
+  async function resolveAtDeadline(factory, market, deadline, outcome = 1) {
     await network.provider.send("evm_setNextBlockTimestamp", [deadline]);
     await network.provider.send("evm_mine");
-    await factory.connect(creator).resolveMarket(await market.getAddress(), outcome);
+    const admin = await ethers.getSigner(await factory.owner());
+    await factory.connect(admin).resolveMarket(await market.getAddress(), outcome);
   }
 
   it("creates V2 markets without an APM creation fee or token approval", async function () {
@@ -176,7 +177,7 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
     await place(market, token, alice, 1, 100);
     await place(market, token, alice, 1, 200);
     await place(market, token, bob, 2, 300);
-    await resolveAtDeadline(factory, market, creator, deadline, 1);
+    await resolveAtDeadline(factory, market, deadline, 1);
 
     const marketAddress = await market.getAddress();
     const treasuryBefore = await token.balanceOf(treasury.address);
@@ -201,7 +202,7 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
   it("binds every position claim to the original wallet owner", async function () {
     const { creator, alice, outsider, token, factory, market, deadline } = await deployFixture();
     await place(market, token, alice, 1, 100);
-    await resolveAtDeadline(factory, market, creator, deadline, 1);
+    await resolveAtDeadline(factory, market, deadline, 1);
 
     await expect(market.connect(outsider).claimPosition(1))
       .to.be.revertedWith("Not position owner");
@@ -211,7 +212,7 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
   it("refunds each position in refund mode without charging the 10 APM reward fee", async function () {
     const { creator, bob, treasury, token, factory, market, deadline } = await deployFixture();
     await place(market, token, bob, 2, 100);
-    await resolveAtDeadline(factory, market, creator, deadline, 1);
+    await resolveAtDeadline(factory, market, deadline, 1);
 
     const treasuryBefore = await token.balanceOf(treasury.address);
     const bobBefore = await token.balanceOf(bob.address);
@@ -245,8 +246,10 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
     await network.provider.send("evm_setNextBlockTimestamp", [deadline]);
     await network.provider.send("evm_mine");
     await expect(factory.connect(outsider).resolveMarket(await market.getAddress(), 1))
-      .to.be.revertedWith("Not authorized");
-    await expect(factory.connect(creator).resolveMarket(await market.getAddress(), 3))
+      .to.be.revertedWith("Only factory owner can resolve");
+    await expect(factory.connect(creator).resolveMarket(await market.getAddress(), 1))
+      .to.be.revertedWith("Only factory owner can resolve");
+    await expect(factory.connect(await ethers.getSigner(await factory.owner())).resolveMarket(await market.getAddress(), 3))
       .to.be.revertedWith("Invalid winning choice");
   });
 
@@ -255,7 +258,7 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
     await place(market, token, alice, 1, 100);
     await place(market, token, bob, 1, 200);
     await place(market, token, outsider, 2, 150);
-    await resolveAtDeadline(factory, market, creator, deadline, 1);
+    await resolveAtDeadline(factory, market, deadline, 1);
 
     await expect(market.connect(outsider).claimPosition(3))
       .to.be.revertedWith("Position did not win");
@@ -274,7 +277,7 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
     await place(market, token, alice, 1, 100);
     await place(market, token, bob, 1, 104);
     await place(market, token, outsider, 2, 100);
-    await resolveAtDeadline(factory, market, creator, deadline, 1);
+    await resolveAtDeadline(factory, market, deadline, 1);
 
     await market.connect(alice).claimPosition(1);
     await expect(market.connect(bob).claimPosition(2))
