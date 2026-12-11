@@ -209,21 +209,21 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
       .to.be.revertedWith("Position did not win");
   });
 
-  it("sends the final one-wei rounding remainder to Treasury after all winning positions claim", async function () {
+  it("sends the final 1 APM rounding remainder to Treasury after all winning positions claim", async function () {
     const { creator, alice, bob, outsider, treasury, token, factory, market, deadline } = await deployFixture();
     await place(market, token, alice, 1, 100);
-    await place(market, token, bob, 1, 101);
+    await place(market, token, bob, 1, 104);
     await place(market, token, outsider, 2, 100);
     await resolveAtDeadline(factory, market, creator, deadline, 1);
 
     await market.connect(alice).claimPosition(1);
     await expect(market.connect(bob).claimPosition(2))
       .to.emit(market, "RoundingDustTransferred")
-      .withArgs(treasury.address, 1n);
+      .withArgs(treasury.address, ethers.parseEther("1"));
 
     expect(await market.totalWinningPositionsClaimed()).to.equal(2);
     expect(await market.totalFeesCollected()).to.equal(ethers.parseEther("20"));
-    expect(await token.balanceOf(treasury.address)).to.equal(ethers.parseEther("20") + 1n);
+    expect(await token.balanceOf(treasury.address)).to.equal(ethers.parseEther("21"));
     expect(await token.balanceOf(await market.getAddress())).to.equal(0);
   });
 
