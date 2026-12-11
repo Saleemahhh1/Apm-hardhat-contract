@@ -16,7 +16,6 @@ contract MarketDeployerV2 {
         address tokenAddress,
         string calldata question,
         uint256 deadline,
-        uint256 feeBps,
         address treasury,
         address marketOwner
     ) external returns (address marketAddress) {
@@ -26,7 +25,6 @@ contract MarketDeployerV2 {
             question,
             deadline,
             factory,
-            feeBps,
             treasury,
             marketOwner
         );
