@@ -63,6 +63,28 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
     expect(await market.factory()).to.equal(await factory.getAddress());
   });
 
+  it("rejects a configured deployer that returns an address without contract code", async function () {
+    const [admin, creator, treasury] = await ethers.getSigners();
+    const Token = await ethers.getContractFactory("APMToken");
+    const token = await Token.deploy(admin.address);
+    await token.waitForDeployment();
+
+    const Factory = await ethers.getContractFactory("MarketFactoryV2");
+    const factory = await Factory.deploy(await token.getAddress(), treasury.address);
+    await factory.waitForDeployment();
+
+    const MockDeployer = await ethers.getContractFactory("MockMarketDeployerV2");
+    const mockDeployer = await MockDeployer.deploy(await factory.getAddress(), "0x000000000000000000000000000000000000bEEF");
+    await mockDeployer.waitForDeployment();
+    await factory.setMarketDeployer(await mockDeployer.getAddress());
+
+    const latest = await ethers.provider.getBlock("latest");
+    await expect(
+      factory.connect(creator).createMarket("Will the APM agricultural benchmark rise?", latest.timestamp + 3600)
+    ).to.be.revertedWith("Invalid deployed market");
+    expect(await factory.getMarketCount()).to.equal(0);
+  });
+
   it("enforces a 100 APM minimum for every YES and NO position on-chain", async function () {
     const { alice, token, market } = await deployFixture();
     await token.connect(alice).approve(await market.getAddress(), ethers.parseEther("99"));
