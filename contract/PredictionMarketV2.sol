@@ -16,10 +16,6 @@ contract PredictionMarketV2 is Ownable, ReentrancyGuard {
     address public immutable treasury;
     string public question;
     uint256 public immutable deadline;
-    uint256 public immutable feeBps;
-
-    uint256 public constant MAX_FEE_BPS = 1000;
-    uint256 public constant BPS_DENOMINATOR = 10000;
     uint256 public constant YES = 1;
     uint256 public constant NO = 2;
     uint256 public constant MIN_POSITION = 100 ether;
@@ -94,7 +90,6 @@ contract PredictionMarketV2 is Ownable, ReentrancyGuard {
         string memory marketQuestion,
         uint256 marketDeadline,
         address factoryAddress,
-        uint256 marketFeeBps,
         address treasuryAddress,
         address marketOwner
     ) Ownable(marketOwner) {
@@ -103,7 +98,6 @@ contract PredictionMarketV2 is Ownable, ReentrancyGuard {
         require(treasuryAddress != address(0), "Treasury zero");
         require(bytes(marketQuestion).length > 0, "Question required");
         require(marketDeadline > block.timestamp, "Invalid deadline");
-        require(marketFeeBps <= MAX_FEE_BPS, "Fee exceeds maximum");
         require(IERC20Metadata(tokenAddress).decimals() == 18, "APM must use 18 decimals");
 
         token = IERC20(tokenAddress);
@@ -111,7 +105,6 @@ contract PredictionMarketV2 is Ownable, ReentrancyGuard {
         treasury = treasuryAddress;
         question = marketQuestion;
         deadline = marketDeadline;
-        feeBps = marketFeeBps;
     }
 
     function placeBet(uint256 choice, uint256 amount)
