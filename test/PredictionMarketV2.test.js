@@ -22,7 +22,6 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
     for (const user of [creator, alice, bob, outsider]) {
       await token.transfer(user.address, thousand);
     }
-    await token.connect(creator).approve(await factory.getAddress(), ethers.parseEther("100"));
 
     const latest = await ethers.provider.getBlock("latest");
     const deadline = latest.timestamp + 3600;
@@ -45,6 +44,14 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
     await network.provider.send("evm_mine");
     await factory.connect(creator).resolveMarket(await market.getAddress(), outcome);
   }
+
+  it("creates V2 markets without an APM creation fee or token approval", async function () {
+    const { creator, treasury, token, factory } = await deployFixture();
+    expect(await token.allowance(creator.address, await factory.getAddress())).to.equal(0);
+    expect(await token.balanceOf(creator.address)).to.equal(ethers.parseEther("1000"));
+    expect(await token.balanceOf(treasury.address)).to.equal(0);
+    expect(await factory.getMarketCount()).to.equal(1);
+  });
 
   it("requires the factory owner to link a matching deployer exactly once", async function () {
     const { admin, creator, factory, deployer, market } = await deployFixture();
