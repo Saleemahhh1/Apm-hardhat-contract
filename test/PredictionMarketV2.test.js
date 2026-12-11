@@ -26,7 +26,7 @@ describe("PredictionMarketV2 position accounting and fixed claim fee", function 
 
     const latest = await ethers.provider.getBlock("latest");
     const deadline = latest.timestamp + 3600;
-    await factory.connect(creator).createMarket("Will the APM agricultural benchmark rise?", deadline, 0);
+    await factory.connect(creator).createMarket("Will the APM agricultural benchmark rise?", deadline);
     const marketAddress = await factory.allMarkets(0);
     const market = await ethers.getContractAt("PredictionMarketV2", marketAddress);
 
