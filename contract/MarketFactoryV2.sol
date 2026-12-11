@@ -4,7 +4,6 @@ pragma solidity ^0.8.20;
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
-import "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 interface IMarketDeployerV2 {
@@ -25,13 +24,9 @@ interface IPredictionMarketV2Pause {
 }
 
 contract MarketFactoryV2 is Ownable, ReentrancyGuard {
-    using SafeERC20 for IERC20;
-
     IERC20 public immutable token;
     address public treasury;
     address public marketDeployer;
-
-    uint256 public constant CREATION_FEE = 100 ether;
 
     address[] public allMarkets;
     mapping(address => address[]) public userMarkets;
@@ -40,7 +35,6 @@ contract MarketFactoryV2 is Ownable, ReentrancyGuard {
 
     event MarketCreated(address indexed marketAddress, string question, address indexed creator, uint256 deadline);
     event MarketResolved(address indexed marketAddress, uint8 indexed winningChoice, address indexed resolver);
-    event CreationFeeCollected(address indexed creator, address indexed treasury, uint256 amount);
     event TreasuryUpdated(address indexed previousTreasury, address indexed newTreasury);
     event MarketTradingPauseUpdated(address indexed marketAddress, bool paused, address indexed operator);
     event MarketKeeperAuthorizationUpdated(address indexed marketAddress, address indexed keeper, bool authorized, address indexed operator);
@@ -70,13 +64,6 @@ contract MarketFactoryV2 is Ownable, ReentrancyGuard {
         require(marketDeployer != address(0), "Market deployer not configured");
         require(bytes(question).length > 0, "Question required");
         require(deadline > block.timestamp, "Invalid deadline");
-
-        uint256 balanceBefore = token.balanceOf(address(this));
-        token.safeTransferFrom(msg.sender, address(this), CREATION_FEE);
-        uint256 balanceAfter = token.balanceOf(address(this));
-        require(balanceAfter >= balanceBefore && balanceAfter - balanceBefore == CREATION_FEE, "Unsupported token transfer");
-        token.safeTransfer(treasury, CREATION_FEE);
-        emit CreationFeeCollected(msg.sender, treasury, CREATION_FEE);
 
         marketAddress = IMarketDeployerV2(marketDeployer).deployMarket(
             address(token), question, deadline, treasury, msg.sender
