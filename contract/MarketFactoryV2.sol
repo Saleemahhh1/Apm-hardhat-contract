@@ -103,8 +103,9 @@ contract MarketFactoryV2 is Ownable, ReentrancyGuard {
 
     function resolveMarket(address marketAddress, uint8 winningChoice) external {
         require(isMarket[marketAddress], "Unknown market");
-        address marketOwner = IPredictionMarketV2Pause(marketAddress).owner();
-        require(msg.sender == marketOwner || msg.sender == owner(), "Not authorized");
+        // Only the platform/factory owner may finalize a market result.
+        // The market creator may submit evidence but cannot resolve their own market.
+        require(msg.sender == owner(), "Only factory owner can resolve");
         IPredictionMarketV2Pause(marketAddress).setResult(winningChoice);
         emit MarketResolved(marketAddress, winningChoice, msg.sender);
     }
