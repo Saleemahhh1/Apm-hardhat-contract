@@ -13,7 +13,6 @@ interface IMarketDeployerV2 {
         address tokenAddress,
         string calldata question,
         uint256 deadline,
-        uint256 feeBps,
         address treasury,
         address marketOwner
     ) external returns (address marketAddress);
@@ -33,21 +32,18 @@ contract MarketFactoryV2 is Ownable, ReentrancyGuard {
     address public marketDeployer;
 
     uint256 public constant CREATION_FEE = 100 ether;
-    uint256 public constant MAX_FEE_BPS = 1000;
-    uint256 public defaultFeeBps = 200;
 
     address[] public allMarkets;
     mapping(address => address[]) public userMarkets;
     mapping(address => bool) public isMarket;
     mapping(address => mapping(address => bool)) public isMarketKeeper;
 
-    event MarketCreated(address indexed marketAddress, string question, address indexed creator, uint256 deadline, uint256 feeBps);
+    event MarketCreated(address indexed marketAddress, string question, address indexed creator, uint256 deadline);
     event MarketResolved(address indexed marketAddress, uint8 indexed winningChoice, address indexed resolver);
     event CreationFeeCollected(address indexed creator, address indexed treasury, uint256 amount);
     event TreasuryUpdated(address indexed previousTreasury, address indexed newTreasury);
     event MarketTradingPauseUpdated(address indexed marketAddress, bool paused, address indexed operator);
     event MarketKeeperAuthorizationUpdated(address indexed marketAddress, address indexed keeper, bool authorized, address indexed operator);
-    event DefaultFeeUpdated(uint256 previousFeeBps, uint256 newFeeBps);
     event MarketDeployerSet(address indexed deployer);
 
     constructor(address tokenAddress, address treasuryAddress) Ownable(msg.sender) {
@@ -66,7 +62,7 @@ contract MarketFactoryV2 is Ownable, ReentrancyGuard {
         emit MarketDeployerSet(deployer);
     }
 
-    function createMarket(string memory question, uint256 deadline, uint256 feeBps)
+    function createMarket(string memory question, uint256 deadline)
         external
         nonReentrant
         returns (address marketAddress)
@@ -74,9 +70,6 @@ contract MarketFactoryV2 is Ownable, ReentrancyGuard {
         require(marketDeployer != address(0), "Market deployer not configured");
         require(bytes(question).length > 0, "Question required");
         require(deadline > block.timestamp, "Invalid deadline");
-
-        uint256 effectiveFeeBps = feeBps == 0 ? defaultFeeBps : feeBps;
-        require(effectiveFeeBps <= MAX_FEE_BPS, "Fee exceeds maximum");
 
         uint256 balanceBefore = token.balanceOf(address(this));
         token.safeTransferFrom(msg.sender, address(this), CREATION_FEE);
@@ -86,13 +79,13 @@ contract MarketFactoryV2 is Ownable, ReentrancyGuard {
         emit CreationFeeCollected(msg.sender, treasury, CREATION_FEE);
 
         marketAddress = IMarketDeployerV2(marketDeployer).deployMarket(
-            address(token), question, deadline, effectiveFeeBps, treasury, msg.sender
+            address(token), question, deadline, treasury, msg.sender
         );
         require(marketAddress != address(0) && !isMarket[marketAddress], "Invalid deployed market");
         isMarket[marketAddress] = true;
         allMarkets.push(marketAddress);
         userMarkets[msg.sender].push(marketAddress);
-        emit MarketCreated(marketAddress, question, msg.sender, deadline, effectiveFeeBps);
+        emit MarketCreated(marketAddress, question, msg.sender, deadline);
     }
 
     function resolveMarket(address marketAddress, uint8 winningChoice) external {
@@ -130,12 +123,6 @@ contract MarketFactoryV2 is Ownable, ReentrancyGuard {
         emit TreasuryUpdated(previousTreasury, newTreasury);
     }
 
-    function setDefaultFee(uint256 newFeeBps) external onlyOwner {
-        require(newFeeBps <= MAX_FEE_BPS, "Fee exceeds maximum");
-        uint256 previousFeeBps = defaultFeeBps;
-        defaultFeeBps = newFeeBps;
-        emit DefaultFeeUpdated(previousFeeBps, newFeeBps);
-    }
 
     function getAllMarkets() external view returns (address[] memory) {
         return allMarkets;
