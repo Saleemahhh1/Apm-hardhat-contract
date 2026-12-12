@@ -152,11 +152,9 @@ contract MarketFactory is Ownable, ReentrancyGuard {
 
         PredictionMarket market = PredictionMarket(_market);
 
-        // The market's current owner or the factory owner may resolve it.
-        require(
-            msg.sender == market.owner() || msg.sender == owner(),
-            "Not authorized"
-        );
+        // Only the platform Factory Owner may finalize a market result.
+        // Market creators and participants may provide evidence, but cannot resolve.
+        require(msg.sender == owner(), "Only factory owner can resolve");
 
         // PredictionMarket checks deadline, outcome, and onlyFactory.
         market.setResult(_winningChoice);
