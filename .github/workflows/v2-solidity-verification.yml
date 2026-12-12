@@ -38,6 +38,6 @@ jobs:
         with:
           name: apm-v2-solidity-abis
           path: |
-            artifacts/contracts/MarketFactoryV2.sol/MarketFactoryV2.json
-            artifacts/contracts/PredictionMarketV2.sol/PredictionMarketV2.json
-            artifacts/contracts/MarketDeployerV2.sol/MarketDeployerV2.json
+            artifacts/contract/MarketFactoryV2.sol/MarketFactoryV2.json
+            artifacts/contract/PredictionMarketV2.sol/PredictionMarketV2.json
+            artifacts/contract/MarketDeployerV2.sol/MarketDeployerV2.json
