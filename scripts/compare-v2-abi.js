@@ -1,5 +1,4 @@
 const fs = require("fs");
-const path = require("path");
 
 function normalize(abi) {
   const entries = Array.isArray(abi) ? abi : abi.abi;
@@ -8,12 +7,14 @@ function normalize(abi) {
 }
 
 const pairs = [
-  ["MarketFactoryV2", "artifacts/contracts/MarketFactoryV2.sol/MarketFactoryV2.json", "apm-v4/src/contract/MarketFactoryV2.json"],
-  ["PredictionMarketV2", "artifacts/contracts/PredictionMarketV2.sol/PredictionMarketV2.json", "apm-v4/src/contract/PredictionMarketV2.json"],
+  ["MarketFactoryV2", "artifacts/contract/MarketFactoryV2.sol/MarketFactoryV2.json", "apm-v4/src/contract/MarketFactoryV2.json"],
+  ["PredictionMarketV2", "artifacts/contract/PredictionMarketV2.sol/PredictionMarketV2.json", "apm-v4/src/contract/PredictionMarketV2.json"],
 ];
 
 let failed = false;
 for (const [name, generatedPath, referencePath] of pairs) {
+  if (!fs.existsSync(generatedPath)) throw new Error(`Generated artifact missing: ${generatedPath}`);
+  if (!fs.existsSync(referencePath)) throw new Error(`V4 ABI reference missing: ${referencePath}`);
   const generated = JSON.parse(fs.readFileSync(generatedPath, "utf8"));
   const reference = JSON.parse(fs.readFileSync(referencePath, "utf8"));
   const a = normalize(generated.abi);
