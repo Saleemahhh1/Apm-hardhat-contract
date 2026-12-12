@@ -1,0 +1,43 @@
+name: V2 Solidity verification
+
+on:
+  push:
+    branches:
+      - feature/restore-v2-market-contract-sources
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  compile-test-and-compare-abi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Hardhat contracts
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install
+      - name: Compile Solidity contracts
+        run: npx hardhat compile
+      - name: Run contract tests
+        run: npm test
+      - name: Checkout APM V4 ABI references
+        uses: actions/checkout@v4
+        with:
+          repository: Saleemahhh1/apm-agro-prediction-v4
+          ref: main
+          path: apm-v4
+      - name: Compare generated V2 ABIs with V4
+        run: node scripts/compare-v2-abi.js
+      - name: Upload generated V2 ABI files
+        uses: actions/upload-artifact@v4
+        with:
+          name: apm-v2-solidity-abis
+          path: |
+            artifacts/contract/MarketFactoryV2.sol/MarketFactoryV2.json
+            artifacts/contract/PredictionMarketV2.sol/PredictionMarketV2.json
+            artifacts/contract/MarketDeployerV2.sol/MarketDeployerV2.json
