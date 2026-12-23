@@ -4,7 +4,8 @@
   "description": "APM-Agro Token + Market Factory on BSC Testnet",
   "scripts": {
     "test": "npx hardhat test",
-    "deploy": "npx hardhat run scripts/deploy.js --network bsctest"
+    "deploy": "npx hardhat run scripts/deploy.js --network bsctest",
+    "verify:v2-artifacts": "hardhat run scripts/verify-v2-remix-artifacts.js"
   },
   "dependencies": {
     "@nomicfoundation/hardhat-toolbox": "^3.0.0",
