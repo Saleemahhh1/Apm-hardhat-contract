@@ -1,5 +1,5 @@
 const { expect } = require("chai");
-const { artifacts } = require("hardhat");
+const { artifacts, ethers } = require("hardhat");
 
 describe("V2 Remix artifact and constructor preflight", function () {
   it("keeps the exact deployable constructor arguments for all V2 contracts", async function () {
